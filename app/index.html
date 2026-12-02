@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Perch</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="widget">
+    <header class="header">
+      <div class="brand"><span class="brand-icon">⌘</span><div><h1>perch<span class="brand-dot">.</span></h1><p>OPENCODE × WSL</p></div></div>
+      <div class="window-actions">
+        <button id="mute" title="Mute notifications" aria-label="Mute notifications">♪</button>
+        <button id="settings" title="Settings" aria-label="Settings">⚙</button>
+        <button id="collapse" title="Collapse" aria-label="Collapse widget">⌃</button>
+        <button id="hide" title="Hide to system tray" aria-label="Hide to system tray">×</button>
+      </div>
+    </header>
+    <div id="expanded">
+      <section class="overview" aria-label="Session summary"><span class="live-dot"></span><span id="summary">Your agents, all together.</span><span id="count" class="count">0</span></section>
+      <section id="settings-panel" hidden>
+        <div class="section-heading">MAKE YOURSELF AT HOME</div>
+        <label><span>Always on top</span><input type="checkbox" data-setting="alwaysOnTop"></label>
+        <label><span>Notification sounds</span><input type="checkbox" data-setting="sound"></label>
+        <label><span>Show subagents</span><input type="checkbox" data-setting="showSubagents"></label>
+        <label><span>Start with Windows</span><input type="checkbox" data-setting="launchAtLogin"></label>
+        <p class="hint">Running WSL distributions are discovered automatically. Add a folder for a different WSL user or custom status directory.</p>
+        <div id="folders"></div>
+        <button class="secondary" id="add-folder">＋ Add status folder</button>
+      </section>
+      <div class="section-label"><span>YOUR LITTLE TEAM</span><span id="connection">CONNECTING</span></div>
+      <section id="sessions" aria-label="OpenCode sessions" aria-live="polite"></section>
+      <section id="empty" hidden><div class="empty-bot bot"><i class="antenna"></i><i class="eyes"></i><i class="feet"></i></div><h2>A little quiet in here.</h2><p>Start an OpenCode session in WSL.<br>Your bots will make themselves at home.</p><details><summary>First time here?</summary><p>In the WSL project folder, run:</p><code>npm run install:plugin</code><p>OpenCode loads the plugin automatically; use /reload if needed. Windows will find running WSL distributions automatically.</p></details></section>
+      <div id="errors" role="status" hidden></div>
+      <footer><span><span class="footer-dot"></span> <span id="footer-text">Everything stays on your machine</span></span><button id="refresh" title="Refresh WSL connections" aria-label="Refresh WSL connections">↻</button></footer>
+    </div>
+  </main>
+  <script src="renderer.js"></script>
+</body>
+</html>

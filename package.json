@@ -1,0 +1,35 @@
+{
+  "name": "perch",
+  "productName": "Perch",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "A floating Windows companion for OpenCode sessions in WSL",
+  "main": "app/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "demo": "electron . --demo",
+    "test": "node --test test/*.test.mjs",
+    "check": "node scripts/check.mjs",
+    "smoke": "electron scripts/smoke.cjs --no-sandbox",
+    "test:live": "node scripts/test-live.mjs",
+    "install:plugin": "node scripts/install-plugin.mjs",
+    "dist:win": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
+  },
+  "build": {
+    "appId": "dev.opencode.huddle",
+    "productName": "Perch",
+    "files": ["app/**/*", "shared/**/*", "package.json"],
+    "directories": { "output": "dist" },
+    "win": { "target": ["nsis", "portable"] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}
