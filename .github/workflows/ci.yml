@@ -42,7 +42,7 @@ jobs:
         run: npm test
 
       - name: Build unsigned Windows installer and portable app
-        run: npm run dist:win -- --x64 --publish never -c.win.signExecutable=false
+        run: npm run dist:win -- --x64 --publish never
 
       - name: Upload test builds
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
