@@ -1,0 +1,113 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Windows release
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Check that the tag matches the package version
+        run: >-
+          node --input-type=module -e "import fs from 'node:fs';
+          const { version } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          if (process.env.GITHUB_REF_NAME !== 'v' + version)
+          throw new Error('Release tag must match package.json version: v' + version);"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check syntax
+        run: npm run check
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build unsigned Windows installer and portable app
+        run: npm run dist:win -- --x64 --publish never -c.win.signExecutable=false
+
+      - name: Create SHA-256 checksums
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem dist -Filter '*.exe' | Sort-Object Name)
+          if ($files.Count -ne 2) { throw "Expected an installer and a portable executable; found $($files.Count)" }
+          $checksums = foreach ($file in $files) {
+            $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($file.Name)"
+          }
+          # Explicit LF line endings keep `sha256sum --check` portable to Linux.
+          $content = ($checksums -join "`n") + "`n"
+          [System.IO.File]::WriteAllText((Join-Path $PWD 'dist/SHA256SUMS.txt'), $content, [System.Text.UTF8Encoding]::new($false))
+
+      - name: Upload release files
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: perch-release-windows-x64
+          path: |
+            dist/*.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download release files
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: perch-release-windows-x64
+          path: release
+
+      - name: Publish release with generated notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum --check SHA256SUMS.txt
+          printf '%s\n' \
+            'A floating Windows companion for OpenCode sessions in WSL.' \
+            '' \
+            'Download the **setup** executable to install Perch, or the **portable** executable to run without installing.' \
+            '' \
+            '**Unsigned early preview:** Windows may show a SmartScreen warning. These builds do not yet have a code-signing certificate.' \
+            '' \
+            'The WSL plugin is also required. Download the matching source code archive below and follow the README setup instructions in WSL.' \
+            '' \
+            'SHA-256 checksums are included in SHA256SUMS.txt.' > notes.md
+          flags=()
+          if [[ "$RELEASE_TAG" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$RELEASE_TAG" ./*.exe SHA256SUMS.txt \
+            --verify-tag --title "Perch $RELEASE_TAG" \
+            --notes-file notes.md --generate-notes "${flags[@]}"

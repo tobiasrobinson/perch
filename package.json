@@ -30,6 +30,11 @@
     "files": ["app/**/*", "shared/**/*", "package.json"],
     "directories": { "output": "dist" },
     "win": { "target": ["nsis", "portable"] },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Perch-${version}-windows-${arch}-setup.${ext}"
+    },
+    "portable": { "artifactName": "Perch-${version}-windows-${arch}-portable.${ext}" }
   }
 }

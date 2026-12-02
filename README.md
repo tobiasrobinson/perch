@@ -1,5 +1,7 @@
 # Perch
 
+[![CI](https://github.com/tobiasrobinson/perch/actions/workflows/ci.yml/badge.svg)](https://github.com/tobiasrobinson/perch/actions/workflows/ci.yml)
+
 A small floating **Windows** widget for your **OpenCode sessions in WSL**.
 
 **Based on the concept and interaction design of [Agent Huddle](https://github.com/helloaiwithalex-oss/agent-huddle) by [helloaiwithalex-oss](https://github.com/helloaiwithalex-oss)**, which provides a floating macOS widget for Claude Code. Perch reimplements that idea for Windows and OpenCode in WSL.
@@ -38,6 +40,10 @@ This installs a dependency-free ES-module package into `~/.config/opencode/plugi
 OpenCode reloads plugins automatically; use **`/reload`** if needed. Repeat the plugin installation for each WSL user/distribution you want to monitor. Sessions show up as they emit events; a session already sitting idle may need a new prompt before appearing. Pending permissions and forms are recovered on plugin load and reconciled every 30 seconds, including requests whose initial event was missed.
 
 ### 2. Run the widget on Windows
+
+When a release is available, download the **setup** or **portable** Windows x64 executable from [GitHub Releases](https://github.com/tobiasrobinson/perch/releases). These builds are unsigned; Windows may show a SmartScreen warning. The WSL plugin from step 1 is still required: use the matching release's source code archive to install it.
+
+For unreleased test builds, open a successful [CI run](https://github.com/tobiasrobinson/perch/actions/workflows/ci.yml) and download its Windows artifact while it is retained (GitHub sign-in is required). Or build from source below.
 
 If an unpacked build is already present, copy **the entire `dist/win-unpacked` folder** to Windows and run `Perch.exe` inside it. No Windows Node.js installation is needed for that build.
 
@@ -129,6 +135,22 @@ npm run test:live
 ```
 
 Demo mode shows four example sessions without a WSL connection, including interactive permission and question cards. Demo replies affect only the examples. The UI can also run on Linux for development; WSL discovery and terminal launching target Windows. Tests cover attention transitions, overlapping requests, deduplication, stale writers, shell quoting, plugin snapshots, reply routing/expiry, and activity bounds. The opt-in live test creates its own disposable session, checks actual form and permission replies, and removes that session in cleanup; it never runs project commands or calls a model.
+
+### GitHub Actions and releases
+
+- **CI** runs on pushes to `main`, pull requests, and manual dispatch. It uses Node.js 24 on Windows to check syntax, run tests, and build the x64 installer and portable app. Build artifacts are retained for seven days.
+- **Release** runs when a `v*` tag is pushed. The tag must exactly match `package.json`'s version (for example, `v0.1.0` for version `0.1.0`). It reruns checks, builds both executables, and publishes them with SHA-256 checksums and generated notes. Tags containing a hyphen, such as `v0.2.0-beta.1`, become prereleases.
+- CI and the release build job have read-only repository permissions. Only the separate publishing job can write releases. Action dependencies are pinned to commit SHAs. No signing secrets are needed for the initial unsigned builds.
+- CI does not run the live OpenCode test or exercise desktop notifications and WSL integration; those still need local testing.
+
+To publish a release, update `package.json` and `package-lock.json` together, commit and push to `main`, then tag that tested commit:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+For subsequent versions, `npm version <version> --no-git-tag-version` updates both package files before committing. Release tags should point to commits reviewed on `main`. Publishing does not overwrite existing releases; investigate a failed publishing job before rerunning it or removing anything.
 
 ## Remove
 
